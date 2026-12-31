@@ -31,7 +31,7 @@ SCRIPTS_DIR=/Users/fredchu/dev/wiki/scripts
 |------|------|
 | `add` | 從原始檔編譯進 wiki（預設互動模式） |
 | `query` | 問問題 + 產出檔案 + 回流 |
-| `search` | qmd hybrid search + Grep fallback |
+| `search` | wiki-find 語意搜尋，備援 qmd、Grep |
 | `lint` | 健康檢查 + knowledge gap 分析 |
 | `status` | 統計資訊 |
 
@@ -51,17 +51,23 @@ python3 ${SCRIPTS_DIR}/wiki_status.py --wiki-dir ${WIKI_DIR}
 
 ## `/wiki search <keyword>`
 
-### Primary: qmd hybrid search
+### Primary: wiki-find（本機有安裝時）
 
 ```bash
-qmd search "<keyword>" --json -n 10
+/Users/fredchu/bin/wiki-find "<問題或描述>" -n 10
 ```
 
-qmd 結合 BM25 + vector semantic search，比純 Grep 或純語意搜尋更準。
+語意搜尋，跑神經引擎不佔 GPU，約 2 秒；每次查詢會先自動補編改過的文章。查確切的英文詞、檔名、代號時改用 `qmd search`（只比關鍵字，中文整句會零結果）。
+
+### 備援：qmd query
+
+沒有 `wiki-find` 的機器，或它報錯時：`qmd query "<問題或描述>" -c wiki --json -n 10`（約 10 秒，佔 GPU）。
+
+正確文章常排在第 2 到第 5 名，至少看前五名，不要只看第一名。
 
 ### Fallback: Grep
 
-如果 qmd 沒結果或未安裝，退回 Grep 搜尋 `${WIKI_DIR}/`（排除 `_outputs/`、`_index.md`、JSON 檔案）。
+如果上面都沒結果或未安裝，退回 Grep 搜尋 `${WIKI_DIR}/`（排除 `_outputs/`、`_index.md`、JSON 檔案）。
 
 ### 輸出格式
 
@@ -181,8 +187,8 @@ docs(wiki): <核心主題> + <次要主題>（如有）
 
 ### Step 1: 找相關文章
 
-1. 用 qmd 搜尋：`qmd search "<question>" --json -n 10`
-2. 補充：讀 `${WIKI_DIR}/_index.md` 看是否有 qmd 沒抓到的相關文章
+1. 搜尋：`/Users/fredchu/bin/wiki-find "<question>" -n 10`（備援見 `/wiki search`）
+2. 補充：讀 `${WIKI_DIR}/_index.md` 看是否有沒抓到的相關文章
 3. 如果不確定，用 `/wiki search` 輔助
 
 ### Step 2: 深入閱讀
